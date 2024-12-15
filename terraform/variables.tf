@@ -15,7 +15,13 @@ variable "folder_id" {
 }
 
 variable "zone" {
-  description = "Зона размещения ресурсов"
-  type        = string
   default     = "ru-central1-a"
-}
+  type        = string
+  description = "Instance availability zone"
+  validation {
+    condition     = contains(toset(["ru-central1-a", "ru-central1-b", "ru-central1-c"]), var.zone)
+    error_message = "Значение переменной 'zone' должно быть одним из: 'ru-central1-a', 'ru-central1-b', 'ru-central1-c'."
+   }
+  sensitive = true
+  nullable = false
+} 

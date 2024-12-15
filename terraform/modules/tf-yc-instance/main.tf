@@ -1,31 +1,3 @@
-terraform {
-  required_providers {
-    yandex = {
-      source  = "yandex-cloud/yandex"
-      version = ">= 0.87.0"
-    }
-  }
-
-  # Описание бэкенда хранения состояния
-  backend "s3" {
-    endpoint   = "storage.yandexcloud.net"
-    bucket     = "terraform-state-std-013-24"
-    region     = "ru-central1"
-    key        = "terraform.tfstate"
-
-    skip_region_validation      = true
-    skip_credentials_validation = true
-  }
-}
-
-provider "yandex" {
-  cloud_id  = "b1g3jddf4nv5e9okle7p"
-  folder_id = "b1gf33e5sd4j8kq13b31"
-  zone      = "ru-central1-a"
-}
-
-
-
 resource "yandex_compute_instance" "vm-1" {
     name = "std-ext-013-24"
 
@@ -42,22 +14,22 @@ resource "yandex_compute_instance" "vm-1" {
     boot_disk {
         initialize_params {
             image_id = "fd805qs1mn3n0casp7lt"
+	    size = 5
         }
     }
 
     # Сетевой интерфейс:
-    # нужно указать идентификатор подсети, к которой будет подключена ВМ
+    # нужно указать идентификатор подсети, к которой будет подключена>
     network_interface {
         subnet_id = "e9bthtjlsk6ln3tgqtvn"
         nat       = false
     }
-
-    # Метаданные машины:
+   # Метаданные машины:
     # здесь можно указать скрипт, который запустится при создании ВМ
     # или список SSH-ключей для доступа на ВМ
     metadata = {
         ssh-keys = "ubuntu:${file("~/.ssh/id_rsa.pub")}"
-	user-data = <<EOF
+        user-data = <<EOF
 #cloud-config
 users:
   - name: ansible
@@ -73,6 +45,3 @@ EOF
     }
 }
 
-output "ip_address" {
-    value = yandex_compute_instance.vm-1.network_interface.0.ip_address
-}
