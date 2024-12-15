@@ -57,28 +57,22 @@ resource "yandex_compute_instance" "vm-1" {
     # или список SSH-ключей для доступа на ВМ
     metadata = {
         ssh-keys = "ubuntu:${file("~/.ssh/id_rsa.pub")}"
+	user-data = <<EOF
+#cloud-config
+users:
+  - name: ansible
+    groups: ansible
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    ssh-authorized-keys:
+      - ${file("~/.ssh/id_rsa.pub")}
+runcmd:
+  - groupadd ansible
+  - useradd -m -g ansible ansible
+EOF
     }
 }
 
 output "ip_address" {
     value = yandex_compute_instance.vm-1.network_interface.0.ip_address
-}
-
-variable "network_zone" {
-  description = "Yandex.Cloud network availability zones"
-  type        = string
-  default     = "ru-central1-a"
-}
-
-data "yandex_vpc_network" "default" {
-  name = "default"
-}
-
-data "yandex_vpc_subnet" "default" {
-  name = "${data.yandex_vpc_network.default.name}-${var.network_zone}" 
-} 
-
-output "yandex_vpc_subnets" {
-  description = "Yandex.Cloud Subnets map"
-  value       = data.yandex_vpc_subnet.default
 }
