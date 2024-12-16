@@ -1,0 +1,11 @@
+#cloud-config
+users:
+  - name: ansible
+    groups: ansible
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    ssh-authorized-keys:
+      - ${file("~/.ssh/id_rsa.pub")}
+runcmd:
+  - groupadd ansible
+  - useradd -m -g ansible ansible

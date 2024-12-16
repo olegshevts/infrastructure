@@ -1,5 +1,6 @@
 resource "yandex_compute_instance" "vm-1" {
     name = "std-ext-013-24"
+    zone = var.instance_zone
 
     # Конфигурация ресурсов:
     # количество процессоров и оперативной памяти
@@ -21,27 +22,28 @@ resource "yandex_compute_instance" "vm-1" {
     # Сетевой интерфейс:
     # нужно указать идентификатор подсети, к которой будет подключена>
     network_interface {
-        subnet_id = "e9bthtjlsk6ln3tgqtvn"
-        nat       = false
+        #subnet_id = "e9bthtjlsk6ln3tgqtvn"
+	subnet_id = var.subnet_id
+        nat       = true
     }
    # Метаданные машины:
     # здесь можно указать скрипт, который запустится при создании ВМ
     # или список SSH-ключей для доступа на ВМ
     metadata = {
         ssh-keys = "ubuntu:${file("~/.ssh/id_rsa.pub")}"
-        user-data = <<EOF
+        user-data = var.cloud_init
 #cloud-config
-users:
-  - name: ansible
-    groups: ansible
-    sudo: ALL=(ALL) NOPASSWD:ALL
-    shell: /bin/bash
-    ssh-authorized-keys:
-      - ${file("~/.ssh/id_rsa.pub")}
-runcmd:
-  - groupadd ansible
-  - useradd -m -g ansible ansible
-EOF
+#users:
+#  - name: ansible
+#    groups: ansible
+#    sudo: ALL=(ALL) NOPASSWD:ALL
+#    shell: /bin/bash
+#    ssh-authorized-keys:
+#      - ${file("~/.ssh/id_rsa.pub")}
+#runcmd:
+#  - groupadd ansible
+#  - useradd -m -g ansible ansible
+#EOF
     }
 }
 
