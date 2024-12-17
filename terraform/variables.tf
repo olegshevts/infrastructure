@@ -26,7 +26,7 @@ variable "instance_zone" {
   nullable = false
 } 
 
-variable "subnet_id" {
-  description = "ID подсети для подключения"
-  type        = string
-}
+#variable "subnet_id" {
+#  description = "ID подсети для подключения"
+#  type        = string
+#}
