@@ -25,62 +25,45 @@
     owner: www-data
     group: www-data
 
-# 3. Создание сервисного пользователя www-data
-- name: Create system user for www-data
+# 3. Создание сервисного пользователя frontend
+- name: Create system user for frontend
   user:
-    name: www-data
+    name: frontend
     shell: /sbin/nologin
     home: /var/www-data
     create_home: no
     system: yes
 
-# 4. Изменяем владельца директории /var/www-data на пользователя www-data
-- name: Change ownership of /var/www-data to www-data user
-  file:
-    path: /var/www-data
-    state: directory
-    owner: www-data
-    group: www-data
-
 # 5. Загрузка артефакта из Nexus
 - name: Download frontend artifact from Nexus
   get_url:
-    url: "https://nexus.praktikum-services.tech/repository/002-std-ext-013-24-frontend/sausage-store-LATEST-SNAPSHOT.tar.gz"
-    dest: "/home/ansible/sausage-store-LATEST-SNAPSHOT.tar.gz"
+    url: "https://nexus.praktikum-services.tech/repository/002-std-ext-013-24-frontend/1.0.1711207/sausage-store-1.0.1711207.tar.gz"
+    dest: "/var/www-data/"
     headers:
       Authorization: "Basic {{ (nexus_username + ':' + nexus_password) | b64encode }}"
     force: yes
     validate_certs: yes
+  become: yes
 
 # 6. Разархивируем скачанный артефакт
 - name: Extract the frontend artifact
   unarchive:
-    src: "/home/ansible/frontend-LATEST-SNAPSHOT.tar.gz"
-    dest: "/home/ansible/"
-    remote_src: yes
-    creates: "/home/ansible/frontend"  # чтобы избежать повторной распаковки
-
-# 7. Копируем папку frontend из архива в /var/www-data/
-- name: Copy frontend files to /var/www-data/
-  copy:
-    src: "/home/ansible/frontend/"
+    src: "/var/www-data/sausage-store-1.0.1711207.tar.gz"
     dest: "/var/www-data/"
-    owner: www-data
-    group: www-data
-    mode: '0755'
+    remote_src: yes
+    creates: "/var/www-data/frontend"  # чтобы избежать повторной распаковки
+  become: yes
+
+# 4. Изменяем владельца директории /var/www-data на пользователя www-data
+- name: Change ownership of /var/www-data and its contents to frontend user
+  file:
+    path: /var/www-data
+    state: directory
+    owner: frontend
+    group: frontend
     recurse: yes
+  become: yes
 
-# 8. Выполняем npm install
-- name: Install frontend dependencies with npm
-  command: npm install
-  args:
-    chdir: /var/www-data/
-
-# 9. Выполняем npm run build
-- name: Build the frontend application
-  command: npm run build
-  args:
-    chdir: /var/www-data/
 
 # 9.1 Создаём конфигурационный файл для Nginx
 - name: Create Nginx configuration for sausage-store
@@ -130,7 +113,7 @@
   command: nginx -t
   become: yes
   register: nginx_test_result
-  failed_when: "'successful' not in nginx_test_result.stdout"
+  
 
 # 10. Создаем systemd-юнит для Nginx
 - name: Create systemd unit for Nginx service

@@ -7,10 +7,33 @@
     state: present
   become: yes
 
+- name: Create backend system user
+  user:
+    name: backend
+    shell: /sbin/nologin
+    home: /var/sausage-store/
+    create_home: no
+  become: yes
+
+- name: Create directory for reports
+  file:
+    path: "/var/sausage-store/reports"
+    state: directory
+    mode: '0755'
+  become: yes
+
+- name: Change ownership of /var/sausage-store to backend user
+  file:
+    path: "/var/sausage-store/"
+    owner: backend
+    group: backend
+    recurse: yes
+  become: yes
+
 - name: Download the latest sausage-store backend jar from Nexus
   get_url:
-    url: "https://nexus.praktikum-services.tech/repository/001-std-ext-013-24-backend/com/yandex/practicum/devops/sausage-store/LATEST-SNAPSHOT/sausage-store-LATEST-SNAPSHOT.jar"
-    dest: "/home/ansible/sausage-store-LATEST-SNAPSHOT.jar"
+    url: "https://nexus.praktikum-services.tech/repository/001-std-ext-013-24-backend/com/yandex/practicum/devops/sausage-store/0.0.1-SNAPSHOT/sausage-store-0.0.1-20241219.085015-35.jar"
+    dest: "/home/ansible/"
     headers:
       Authorization: "Basic {{ (nexus_username + ':' + nexus_password) | b64encode }}"
     force: yes
@@ -24,34 +47,14 @@
     mode: '0755'
   become: yes
 
-- name: Copy jar file to target directory
+- name: Move jar file to target directory
   copy:
-    src: "/home/ansible/sausage-store-LATEST-SNAPSHOT.jar"
-    dest: "/opt/sausage-store/bin/sausage-store-backend.jar"
-    mode: '0644'
-  become: yes
-
-- name: Create directory for reports
-  file:
-    path: "/var/sausage-store/reports"
-    state: directory
-    mode: '0755'
-  become: yes
-
-- name: Create backend system user
-  user:
-    name: backend
-    shell: /sbin/nologin
-    home: /var/sausage-store/
-    create_home: no
-  become: yes
-
-- name: Change ownership of /var/sausage-store to backend user
-  file:
-    path: "/var/sausage-store/"
+    src: "/home/ansible/sausage-store-0.0.1-20241219.085015-35.jar"
+    dest: "/opt/sausage-store/bin/"
+    remote_src: yes
     owner: backend
     group: backend
-    recurse: yes
+    mode: '0644'
   become: yes
 
 - name: Create systemd unit file for sausage-store backend service
@@ -66,10 +69,11 @@
       User=backend
       Group=backend
       WorkingDirectory=/var/sausage-store/
-      Environment=JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64/
+      Environment=JAVA_HOME=/usr/lib/jvm/java-16-openjdk-amd64/
       Environment=LOG_PATH=/var/sausage-store/
       Environment=REPORT_PATH=/var/sausage-store/reports/
-      ExecStart=${JAVA_HOME}/bin/java -jar /opt/sausage-store/bin/sausage-store-backend.jar
+      ExecStart=/usr/lib/jvm/java-16-openjdk-amd64/bin/java -jar /opt/sausage-store/bin/sausage-store-0.0.1-20241219.085015-35.jar
+      Restart=always
 
       [Install]
       WantedBy=multi-user.target

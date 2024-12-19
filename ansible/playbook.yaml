@@ -4,6 +4,9 @@
   become: yes
   remote_user: ansible
 
+  vars_files:
+    - vars/vars_secret.yml
+
   roles:
     - backend
     - frontend
