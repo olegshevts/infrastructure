@@ -1,7 +1,7 @@
 resource "yandex_compute_instance" "vm-1" {
     name = "std-ext-013-24"
     zone = var.instance_zone
-
+    
     # Конфигурация ресурсов:
     # количество процессоров и оперативной памяти
     resources {
@@ -32,18 +32,7 @@ resource "yandex_compute_instance" "vm-1" {
     metadata = {
         ssh-keys = "ubuntu:${file("~/.ssh/id_rsa.pub")}"
         user-data = var.cloud_init
-#cloud-config
-#users:
-#  - name: ansible
-#    groups: ansible
-#    sudo: ALL=(ALL) NOPASSWD:ALL
-#    shell: /bin/bash
-#    ssh-authorized-keys:
-#      - ${file("~/.ssh/id_rsa.pub")}
-#runcmd:
-#  - groupadd ansible
-#  - useradd -m -g ansible ansible
-#EOF
+
     }
 }
 
