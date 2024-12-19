@@ -1,0 +1,89 @@
+---
+# tasks file for backend setup
+
+- name: Install OpenJDK 16
+  apt:
+    name: openjdk-16-jdk
+    state: present
+  become: yes
+
+- name: Download the latest sausage-store backend jar from Nexus
+  get_url:
+    url: "https://nexus.praktikum-services.tech/repository/001-std-ext-013-24-backend/com/yandex/practicum/devops/sausage-store/LATEST-SNAPSHOT/sausage-store-LATEST-SNAPSHOT.jar"
+    dest: "/home/ansible/sausage-store-LATEST-SNAPSHOT.jar"
+    headers:
+      Authorization: "Basic {{ (nexus_username + ':' + nexus_password) | b64encode }}"
+    force: yes
+    validate_certs: yes
+  become: yes
+
+- name: Create directory for jar file
+  file:
+    path: "/opt/sausage-store/bin"
+    state: directory
+    mode: '0755'
+  become: yes
+
+- name: Copy jar file to target directory
+  copy:
+    src: "/home/ansible/sausage-store-LATEST-SNAPSHOT.jar"
+    dest: "/opt/sausage-store/bin/sausage-store-backend.jar"
+    mode: '0644'
+  become: yes
+
+- name: Create directory for reports
+  file:
+    path: "/var/sausage-store/reports"
+    state: directory
+    mode: '0755'
+  become: yes
+
+- name: Create backend system user
+  user:
+    name: backend
+    shell: /sbin/nologin
+    home: /var/sausage-store/
+    create_home: no
+  become: yes
+
+- name: Change ownership of /var/sausage-store to backend user
+  file:
+    path: "/var/sausage-store/"
+    owner: backend
+    group: backend
+    recurse: yes
+  become: yes
+
+- name: Create systemd unit file for sausage-store backend service
+  copy:
+    dest: "/etc/systemd/system/sausage-store-backend.service"
+    content: |
+      [Unit]
+      Description=Sausage Store Backend Service
+      After=network.target
+
+      [Service]
+      User=backend
+      Group=backend
+      WorkingDirectory=/var/sausage-store/
+      Environment=JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64/
+      Environment=LOG_PATH=/var/sausage-store/
+      Environment=REPORT_PATH=/var/sausage-store/reports/
+      ExecStart=${JAVA_HOME}/bin/java -jar /opt/sausage-store/bin/sausage-store-backend.jar
+
+      [Install]
+      WantedBy=multi-user.target
+    mode: '0644'
+  become: yes
+
+- name: Reload systemd manager configuration
+  systemd:
+    daemon_reload: yes
+  become: yes
+
+- name: Start sausage-store-backend service
+  systemd:
+    name: sausage-store-backend
+    state: started
+    enabled: yes
+  become: yes
