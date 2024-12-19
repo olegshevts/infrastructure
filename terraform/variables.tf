@@ -26,7 +26,8 @@ variable "instance_zone" {
   nullable = false
 } 
 
-#variable "subnet_id" {
-#  description = "ID подсети для подключения"
+#variable "cloud_init" {
+#  description = "Содержимое файла cloud-init"
 #  type        = string
 #}
+

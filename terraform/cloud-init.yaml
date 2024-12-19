@@ -1,11 +1,16 @@
 #cloud-config
 users:
+  - default
   - name: ansible
-    groups: ansible
-    sudo: ALL=(ALL) NOPASSWD:ALL
     shell: /bin/bash
+    primary_group: ansible
+    sudo: ['ALL=(ALL) NOPASSWD:ALL']
+    groups: sudo
+    ssh_import_id:
+    lock_passwd: false
     ssh-authorized-keys:
-      - ${file("~/.ssh/id_rsa.pub")}
+    - ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCowU5qU5SPOUbn7tiLrYY8diHJbPCxe4j7ZoCzipW0sgAW5qYChgb4at5eVVGSJl4P6Maex+3AmZpD+fv7O9+mpzW9yXHchZgE0RB9DYlmA3X0Gq/bKPXKiWCWW+GdDR9U6PyYbkF/TlGZxki3CiEHKsthelmykQ0+XWv7YVk5biX2GafG2/9582IaTesditayN4NkXoQ2LnU/OoFMLQ16Ggs36iXqv9ukx+7iYWL2GJkHLI7Jc46K9NvE5xF3ma8H7BgWF9QsFHCds9O42mgf9Wbs/9k+Q8FrFSMlZP6QekR+RLg3Biv4bb46kEe8JqyPH1oOGaJKti1KuQvBeIAAn+z4AT2DxjZ0l93pgKwhEOb9I3lFRUiKy8U9UMhxAeIC3APt9/AMKq31oKWZihuRIMP3j1GrOWfcfv3MZZBL5sw7Ori0c6N4UsUEWjOpxqSFTObnlfZMplScu8OetPONlmtsNRuGzIA7lAaMVczD7Gbq0rCDroQYvXB6FWIKdKM= oshevtsov@oshevtsov 
 runcmd:
   - groupadd ansible
   - useradd -m -g ansible ansible
+
