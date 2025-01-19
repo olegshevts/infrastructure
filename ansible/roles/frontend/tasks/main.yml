@@ -1,0 +1,152 @@
+---
+# 1. Установка пакетов npm и nodejs
+- name: Install Node.js and npm
+  apt:
+    name:
+      - nodejs
+      - npm
+    state: present
+    update_cache: yes
+
+# 1.1 Устанавливаем Nginx
+- name: Install Nginx
+  apt:
+    name: nginx
+    state: present
+    update_cache: yes
+  become: yes
+
+# 2. Создание директории /var/www-data с правами 0755 www-data:www-data
+- name: Create /var/www-data directory with proper permissions
+  file:
+    path: /var/www-data
+    state: directory
+    mode: '0755'
+    owner: www-data
+    group: www-data
+
+# 3. Создание сервисного пользователя frontend
+- name: Create system user for frontend
+  user:
+    name: frontend
+    shell: /sbin/nologin
+    home: /var/www-data
+    create_home: no
+    system: yes
+
+# 5. Загрузка артефакта из Nexus
+- name: Download frontend artifact from Nexus
+  get_url:
+    url: "https://nexus.praktikum-services.tech/repository/002-std-ext-013-24-frontend/1.0.1711207/sausage-store-1.0.1711207.tar.gz"
+    dest: "/var/www-data/"
+    headers:
+      Authorization: "Basic {{ (nexus_username + ':' + nexus_password) | b64encode }}"
+    force: yes
+    validate_certs: yes
+  become: yes
+
+# 6. Разархивируем скачанный артефакт
+- name: Extract the frontend artifact
+  unarchive:
+    src: "/var/www-data/sausage-store-1.0.1711207.tar.gz"
+    dest: "/var/www-data/"
+    remote_src: yes
+    creates: "/var/www-data/frontend"  # чтобы избежать повторной распаковки
+  become: yes
+
+# 4. Изменяем владельца директории /var/www-data на пользователя www-data
+- name: Change ownership of /var/www-data and its contents to frontend user
+  file:
+    path: /var/www-data
+    state: directory
+    owner: frontend
+    group: frontend
+    recurse: yes
+  become: yes
+
+
+# 9.1 Создаём конфигурационный файл для Nginx
+- name: Create Nginx configuration for sausage-store
+  copy:
+    dest: /etc/nginx/sites-available/sausage-store.conf
+    content: |
+      server {
+          listen 80;
+          root /var/www-data/frontend;
+          index index.html;
+
+          location / {
+              try_files $uri $uri/ /index.html;
+          }
+
+          location /api {
+              proxy_pass http://localhost:8080;
+          }
+      }
+    mode: '0644'
+  become: yes
+
+# 9.2 Создаем символическую ссылку для активации конфигурации
+- name: Enable sausage-store site in Nginx
+  file:
+    src: /etc/nginx/sites-available/sausage-store.conf
+    dest: /etc/nginx/sites-enabled/sausage-store.conf
+    state: link
+  become: yes
+
+# 9.3 Удаляем ссылку на стандартную конфигурацию Nginx (опционально)
+- name: Remove default Nginx configuration (if exists)
+  file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  become: yes
+
+# 9.4 Перезагружаем Nginx
+- name: Reload Nginx
+  systemd:
+    name: nginx
+    state: reloaded
+  become: yes
+
+# 9.5 Проверяем конфигурацию Nginx
+- name: Test Nginx configuration
+  command: nginx -t
+  become: yes
+  register: nginx_test_result
+  
+
+# 10. Создаем systemd-юнит для Nginx
+- name: Create systemd unit for Nginx service
+  copy:
+    dest: /etc/systemd/system/nginx-frontend.service
+    content: |
+      [Unit]
+      Description=Frontend Nginx Service
+      After=network.target
+
+      [Service]
+      User=root
+      Group=root
+      ExecStart=/usr/sbin/nginx -g "daemon off;"
+      ExecReload=/bin/kill -HUP $MAINPID
+      ExecStop=/bin/kill -QUIT $MAINPID
+      Restart=always
+
+      [Install]
+      WantedBy=multi-user.target
+    mode: '0644'
+  become: yes
+
+# 11. Перезагрузка systemd для регистрации нового юнита
+- name: Reload systemd manager configuration
+  systemd:
+    daemon_reload: yes
+  become: yes
+
+# 12. Запуск и включение systemd-юнита для фронтенда
+- name: Start and enable nginx-frontend service
+  systemd:
+    name: nginx-frontend
+    state: started
+    enabled: yes
+  become: yes
